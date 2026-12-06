@@ -1,3 +1,4 @@
+import { refreshIcons } from './icons.js';
 import {
   getExportHistory,
   deleteExportHistoryItem,
@@ -17,6 +18,7 @@ export function createHistoryModal({ saveDataUrl, shareDataUrl, showToast, hapti
     <div class="history-scroll" id="hmList"></div>
   `;
   document.body.appendChild(modal);
+  refreshIcons(modal);
 
   const $m = (id) => modal.querySelector('#' + id);
   const listEl = $m('hmList');
@@ -28,11 +30,12 @@ export function createHistoryModal({ saveDataUrl, shareDataUrl, showToast, hapti
     if (!items.length) {
       listEl.innerHTML = `
         <div class="history-empty glass" style="border-radius:20px;">
-          <div style="font-size:2rem;">🗂</div>
+          <i data-lucide="folder" class="lc-ic lg"></i>
           <div>No saved student exports yet</div>
           <div style="font-size:0.7rem;opacity:0.75;">Every image you Save or Share appears here for 1-tap re-sharing.</div>
         </div>
       `;
+      refreshIcons(listEl);
       return;
     }
 
@@ -44,15 +47,15 @@ export function createHistoryModal({ saveDataUrl, shareDataUrl, showToast, hapti
         day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
       });
       card.innerHTML = `
-        <img class="history-thumb" src="${item.dataUrl}" alt="${item.name}" />
+        <img class="history-thumb" src="${item.thumbUrl || item.dataUrl}" alt="${item.name}" />
         <div class="history-info">
           <div class="history-name">${item.name}</div>
           <div class="history-meta">${item.kb.toFixed(1)} KB • ${item.dims || ''} • ${timeStr}</div>
         </div>
         <div class="history-actions">
-          <button class="hist-act-btn" data-act="save" title="Save again">💾</button>
-          <button class="hist-act-btn" data-act="share" title="Share">📤</button>
-          <button class="hist-act-btn del" data-act="del" title="Delete">🗑</button>
+          <button class="hist-act-btn" data-act="save" title="Save again"><i data-lucide="download"></i></button>
+          <button class="hist-act-btn" data-act="share" title="Share"><i data-lucide="share-2"></i></button>
+          <button class="hist-act-btn del" data-act="del" title="Delete"><i data-lucide="trash-2"></i></button>
         </div>
       `;
 
@@ -73,6 +76,7 @@ export function createHistoryModal({ saveDataUrl, shareDataUrl, showToast, hapti
 
       listEl.appendChild(card);
     }
+    refreshIcons(listEl);
   }
 
   $m('hmClose').addEventListener('click', () => modal.classList.remove('open'));
@@ -101,7 +105,7 @@ export function createPrintModal({ getSourceCanvas, getBaseName, saveDataUrl, sh
     <div class="modal-header glass">
       <button class="modal-btn cancel" id="pmClose">Close</button>
       <h2>Print Sheet Studio</h2>
-      <button class="modal-btn apply" id="pmSave">💾 Save JPG</button>
+      <button class="modal-btn apply" id="pmSave"><i data-lucide="download"></i> Save JPG</button>
     </div>
 
     <div class="print-stage glass">
@@ -132,12 +136,13 @@ export function createPrintModal({ getSourceCanvas, getBaseName, saveDataUrl, sh
       </div>
 
       <div class="grid-2">
-        <button class="btn btn-save" id="pmSaveBottom" style="padding:9px;font-size:0.76rem;">💾 Save Print Sheet</button>
-        <button class="btn btn-share" id="pmShare" style="padding:9px;font-size:0.76rem;">📤 Share Sheet</button>
+        <button class="btn btn-save" id="pmSaveBottom" style="padding:9px;font-size:0.76rem;"><i data-lucide="download"></i> Save Print Sheet</button>
+        <button class="btn btn-share" id="pmShare" style="padding:9px;font-size:0.76rem;"><i data-lucide="share-2"></i> Share Sheet</button>
       </div>
     </div>
   `;
   document.body.appendChild(modal);
+  refreshIcons(modal);
 
   const $m = (id) => modal.querySelector('#' + id);
   const pmCanvas = $m('pmCanvas');

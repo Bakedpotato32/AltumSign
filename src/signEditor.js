@@ -1,3 +1,4 @@
+import { refreshIcons } from './icons.js';
 export function createSignEditor(onApply, showToast) {
   const modal = document.createElement('div');
   modal.id = 'signEditorModal';
@@ -6,12 +7,12 @@ export function createSignEditor(onApply, showToast) {
     <div class="modal-header glass">
       <button class="modal-btn cancel" id="seCancel">Cancel</button>
       <h2>Signature Studio</h2>
-      <button class="modal-btn apply" id="seApply">✓ Apply</button>
+      <button class="modal-btn apply" id="seApply"><i data-lucide="check"></i> Apply</button>
     </div>
 
     <div class="mode-switch glass">
-      <button class="mode-btn active" id="seModePhoto">📷 Photo & Clean</button>
-      <button class="mode-btn" id="seModeDraw">✍️ Draw on Screen</button>
+      <button class="mode-btn active" id="seModePhoto"><i data-lucide="image"></i> Photo & Clean</button>
+      <button class="mode-btn" id="seModeDraw"><i data-lucide="pencil"></i> Draw on Screen</button>
     </div>
 
     <!-- PHOTO / CROP STAGE -->
@@ -44,19 +45,19 @@ export function createSignEditor(onApply, showToast) {
     <!-- PHOTO CONTROLS -->
     <div class="editor-controls glass" id="sePhotoControls">
       <div class="chip-row">
-        <button class="chip" id="seMatchLayout">🎯 Match Layout</button>
-        <button class="chip active" id="seCleanToggle">✨ Shadow-Free</button>
-        <button class="chip" id="seAutoTrim">⚡ Auto-Trim</button>
-        <button class="chip" id="seRotL">↺ -90°</button>
-        <button class="chip" id="seRotR">↻ +90°</button>
-        <button class="chip" id="seFlipH">⇄ Flip</button>
+        <button class="chip" id="seMatchLayout"><i data-lucide="target"></i> Match Layout</button>
+        <button class="chip active" id="seCleanToggle"><i data-lucide="sparkles"></i> Shadow-Free</button>
+        <button class="chip" id="seAutoTrim"><i data-lucide="crop"></i> Auto-Trim</button>
+        <button class="chip" id="seRotL"><i data-lucide="rotate-ccw"></i> -90°</button>
+        <button class="chip" id="seRotR"><i data-lucide="rotate-cw"></i> +90°</button>
+        <button class="chip" id="seFlipH"><i data-lucide="flip-horizontal"></i> Flip</button>
         <button class="chip" id="seReset">Reset</button>
       </div>
 
       <div class="chip-row" id="seInkRow">
-        <button class="chip active" data-ink="black">🖤 Pure Black</button>
-        <button class="chip" data-ink="blue">💙 Ballpoint Blue</button>
-        <button class="chip" data-ink="original">🎨 Original Ink</button>
+        <button class="chip active" data-ink="black"><i data-lucide="circle" class="lc-ic sm dot-black"></i> Pure Black</button>
+        <button class="chip" data-ink="blue"><i data-lucide="circle" class="lc-ic sm dot-blue"></i> Ballpoint Blue</button>
+        <button class="chip" data-ink="original"><i data-lucide="palette"></i> Original Ink</button>
       </div>
 
       <div class="grid-2">
@@ -84,10 +85,10 @@ export function createSignEditor(onApply, showToast) {
     <!-- DRAW CONTROLS -->
     <div class="editor-controls glass" id="seDrawControls" style="display:none;">
       <div class="chip-row" id="seDrawInkRow">
-        <button class="chip active" data-dink="#0f172a">🖤 Black Pen</button>
-        <button class="chip" data-dink="#1240c4">💙 Blue Pen</button>
-        <button class="chip" id="seUndo">↩ Undo</button>
-        <button class="chip" id="seClear">🗑 Clear</button>
+        <button class="chip active" data-dink="#0f172a"><i data-lucide="circle" class="lc-ic sm dot-black"></i> Black Pen</button>
+        <button class="chip" data-dink="#1240c4"><i data-lucide="circle" class="lc-ic sm dot-blue"></i> Blue Pen</button>
+        <button class="chip" id="seUndo"><i data-lucide="undo-2"></i> Undo</button>
+        <button class="chip" id="seClear"><i data-lucide="trash-2"></i> Clear</button>
       </div>
       <div class="control" style="margin:0;">
         <label>Pen Thickness <span id="sePenVal">6px</span></label>
@@ -96,6 +97,7 @@ export function createSignEditor(onApply, showToast) {
     </div>
   `;
   document.body.appendChild(modal);
+  refreshIcons(modal);
 
   const $m = (id) => modal.querySelector('#' + id);
   const seCanvas = $m('seCanvas');
@@ -304,7 +306,7 @@ export function createSignEditor(onApply, showToast) {
 
     crop = { x: x1, y: y1, w: Math.max(40, x2 - x1), h: Math.max(28, y2 - y1) };
     updateCropBoxUI();
-    if (!silent) { haptic(8); showToast('Auto-Trimmed whitespace ⚡'); }
+    if (!silent) { haptic(8); showToast('Auto-Trimmed whitespace'); }
   }
 
   function drawPhotoPreview(resetCrop = false) {

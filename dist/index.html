@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AltumSign</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <script type="module" crossorigin src="./assets/index-BV3ew8ct.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DHGRTP20.css">
+  <script type="module" crossorigin src="./assets/index-voKoErTI.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DcH2XvgS.css">
 </head>
 <body>
   <!-- Animated Splash Screen -->
@@ -14,7 +14,7 @@
     <img src="./icon.svg" alt="AltumSign" class="splash-logo" />
     <div class="splash-title">AltumSign</div>
     <div class="splash-sub">Photo & Signature Studio</div>
-    <div class="splash-credit">made by karan with love <span class="splash-heart">❤️</span></div>
+    <div class="splash-credit">made by karan with love <span class="splash-heart"><i data-lucide="heart" class="lc-ic sm heart-fill"></i></span></div>
   </div>
 
   <!-- Liquid Ambient Background -->
@@ -36,8 +36,8 @@
       <button id="simpleProToggle" class="sp-toggle glass" title="Switch Simple / Pro Controls">Simple</button>
       <button id="themeToggle" class="theme-switch" aria-label="Toggle Theme" title="Switch Theme">
         <span class="ts-decor">
-          <span class="ts-sparkle">✦</span>
-          <span class="ts-cloud">☁</span>
+          <span class="ts-sparkle"><i data-lucide="sparkles"></i></span>
+          <span class="ts-cloud"><i data-lucide="cloud"></i></span>
         </span>
         <span class="ts-thumb">
           <svg class="ts-icon ts-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
@@ -54,7 +54,7 @@
         target="_blank"
         rel="noopener"
         class="icon-pill glass wa-pill"
-      >💬 Dev</a>
+      ><i data-lucide="message-circle"></i> Dev</a>
     </div>
   </header>
 
@@ -71,12 +71,12 @@
   <div class="preview-box hero-card glass">
     <div class="hero-top-bar">
       <div class="util-group">
-        <button id="undoBtn" class="util-pill" disabled title="Undo">↩ Undo</button>
-        <button id="redoBtn" class="util-pill" disabled title="Redo">↪</button>
+        <button id="undoBtn" class="util-pill" disabled title="Undo"><i data-lucide="undo-2"></i> Undo</button>
+        <button id="redoBtn" class="util-pill" disabled title="Redo"><i data-lucide="redo-2"></i></button>
       </div>
       <div class="util-group">
-        <button id="historyBtn" class="util-pill" title="Recent Exports">🕒 History <span id="histCount" class="hist-count" style="display:none;">0</span></button>
-        <button id="printBtn" class="util-pill" title="A4 / 4x6 Print Sheet">🖨 Print</button>
+        <button id="historyBtn" class="util-pill" title="Recent Exports"><i data-lucide="clock"></i> History <span id="histCount" class="hist-count" style="display:none;">0</span></button>
+        <button id="printBtn" class="util-pill" title="A4 / 4x6 Print Sheet"><i data-lucide="printer"></i> Print</button>
       </div>
     </div>
     <div class="preview-stage" id="previewStage">
@@ -85,7 +85,7 @@
       <span id="previewTag" class="preview-tag">COMPRESSED</span>
       <span id="wipeTagRight" class="wipe-tag-right">COMPRESSED</span>
       <div id="wipeLine" class="wipe-line">
-        <div id="wipeKnob" class="wipe-knob">⇄</div>
+        <div id="wipeKnob" class="wipe-knob"><i data-lucide="arrow-left-right"></i></div>
       </div>
     </div>
     <div class="touch-tip" id="touchTip">Tap slot to add • Drag to move • Pinch to zoom • Double-tap to crop</div>
@@ -98,8 +98,8 @@
         <span id="qualInfo">Auto</span>
       </div>
       <div class="compare-group">
-        <button id="wipeToggleBtn" class="compare-btn">⇄ Wipe</button>
-        <button id="compareBtn" class="compare-btn">👁 Hold</button>
+        <button id="wipeToggleBtn" class="compare-btn"><i data-lucide="arrow-left-right" class="lc-ic sm"></i> Wipe</button>
+        <button id="compareBtn" class="compare-btn"><i data-lucide="eye" class="lc-ic sm"></i> Hold</button>
       </div>
     </div>
   </div>
@@ -108,46 +108,46 @@
   <div class="upload-row-3">
     <div class="upload-split glass">
       <label class="upload-main">
-        🖼 Photo
-        <input type="file" id="photoInput" accept="image/*" />
+        <i data-lucide="image"></i> Photo
+        <input type="file" id="photoInput" accept="image/*,.heic,.heif" />
       </label>
       <label class="upload-cam" title="Snap Photo with Camera">
-        📸
-        <input type="file" id="photoCamInput" accept="image/*" capture="environment" />
+        <i data-lucide="camera" class="lc-ic md"></i>
+        <input type="file" id="photoCamInput" accept="image/*,.heic,.heif" capture="environment" />
       </label>
     </div>
     <div class="upload-split glass">
       <label class="upload-main">
-        ✍️ Sign
-        <input type="file" id="signInput" accept="image/*" />
+        <i data-lucide="pen-tool"></i> Sign
+        <input type="file" id="signInput" accept="image/*,.heic,.heif" />
       </label>
       <label class="upload-cam" title="Snap Signature with Camera">
-        📸
-        <input type="file" id="signCamInput" accept="image/*" capture="environment" />
+        <i data-lucide="camera" class="lc-ic md"></i>
+        <input type="file" id="signCamInput" accept="image/*,.heic,.heif" capture="environment" />
       </label>
     </div>
-    <button id="nextStudentBtn" class="next-btn glass" title="Clear for next student">⚡ Next</button>
+    <button id="nextStudentBtn" class="next-btn glass" title="Clear for next student"><i data-lucide="zap"></i> Next</button>
   </div>
 
   <!-- Watermark & Contact Dev Footer -->
   <div class="dev-footer glass">
-    <span>made by karan with love ❤️</span>
+    <span>made by karan with love <i data-lucide="heart" class="lc-ic sm heart-fill"></i> <button id="versionBadge" class="ver-pill" title="Check for updates">v1.0.0</button></span>
     <a href="https://wa.me/917054937918?text=Hi%20Karan%2C%20I%20need%20help%20with%20AltumSign" target="_blank" rel="noopener">
-      Contact Dev →
+      Contact Dev <i data-lucide="chevron-right" class="lc-ic sm"></i>
     </a>
   </div>
 
   <!-- Floating Bottom Tool & Action Dock -->
   <div class="bottom-dock glass">
     <div class="dock-tools">
-      <button class="dock-tool" data-sheet="photo" data-title="Photo Controls">📷 Photo</button>
-      <button class="dock-tool" data-sheet="sign" data-title="Signature Controls">✍️ Sign</button>
-      <button class="dock-tool" data-sheet="layout" data-title="Layout & Labels">🧩 Layout</button>
-      <button class="dock-tool" data-sheet="export" data-title="Export & Presets">📦 Export</button>
+      <button class="dock-tool" data-sheet="photo" data-title="Photo Controls"><i data-lucide="image"></i> Photo</button>
+      <button class="dock-tool" data-sheet="sign" data-title="Signature Controls"><i data-lucide="pen-tool"></i> Sign</button>
+      <button class="dock-tool" data-sheet="layout" data-title="Layout & Labels"><i data-lucide="layout-grid"></i> Layout</button>
+      <button class="dock-tool" data-sheet="export" data-title="Export & Presets"><i data-lucide="sliders"></i> Export</button>
     </div>
     <div class="dock-actions">
-      <button class="btn btn-save" id="saveBtn">💾 Save Image</button>
-      <button class="btn btn-share" id="shareBtn">📤 Share</button>
+      <button class="btn btn-save" id="saveBtn"><i data-lucide="download"></i> Save Image</button>
+      <button class="btn btn-share" id="shareBtn"><i data-lucide="share-2"></i> Share</button>
     </div>
   </div>
 
@@ -158,7 +158,7 @@
       <div class="sheet-handle"></div>
       <div class="sheet-top-row">
         <span id="sheetTitle" class="sheet-title">Controls</span>
-        <button id="sheetClose" class="sheet-close" aria-label="Close">✕</button>
+        <button id="sheetClose" class="sheet-close" aria-label="Close"><i data-lucide="x"></i></button>
       </div>
     </div>
 
@@ -241,10 +241,10 @@
           <span class="panel-title">Merge Mode & Frame</span>
         </div>
         <div class="mode-grid" id="mergeModeRow">
-          <button class="mode-chip active" data-mode="vertical">↕ Photo + Sign</button>
-          <button class="mode-chip" data-mode="horizontal">↔ Side by Side</button>
-          <button class="mode-chip" data-mode="photo">🪪 Photo Only</button>
-          <button class="mode-chip" data-mode="sign">✍️ Sign Only</button>
+          <button class="mode-chip active" data-mode="vertical"><i data-lucide="arrow-up-down"></i> Photo + Sign</button>
+          <button class="mode-chip" data-mode="horizontal"><i data-lucide="arrow-left-right"></i> Side by Side</button>
+          <button class="mode-chip" data-mode="photo"><i data-lucide="user"></i> Photo Only</button>
+          <button class="mode-chip" data-mode="sign"><i data-lucide="pen-tool"></i> Sign Only</button>
         </div>
 
         <div class="control" id="splitControl">
@@ -321,8 +321,11 @@
             <label>Format</label>
             <select id="outFormat">
               <option value="image/jpeg">JPG (Forms Standard)</option>
+              <option value="application/pdf">PDF (Compressed Form)</option>
               <option value="image/webp">WEBP (Ultra Small)</option>
+              <option value="image/avif">AVIF (Next-Gen Small)</option>
               <option value="image/png">PNG (Lossless)</option>
+              <option value="image/bmp">BMP (Legacy Govt)</option>
             </select>
           </div>
           <div class="control pro-only" style="margin:0;">

@@ -5,8 +5,12 @@ import { Share } from '@capacitor/share';
 import { createPhotoEditor } from './photoEditor.js';
 import { createSignEditor } from './signEditor.js';
 import { initLiquidSelects, refreshLiquidSelects } from './liquidSelect.js';
+import { refreshIcons } from './icons.js';
+import heic2any from 'heic2any';
+import { exportCanvasWithTarget, dataUrlBytes } from './exporters.js';
 import { addExportHistory, saveDraft, loadDraft } from './storage.js';
 import { createHistoryModal, createPrintModal } from './proTools.js';
+import { createUpdater, APP_VERSION, APP_BUILD } from './updater.js';
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -45,14 +49,15 @@ $('themeToggle').addEventListener('click', () => {
   const next = current === 'light' ? 'dark' : 'light';
   haptic(10);
   applyTheme(next, true);
-  showToast(next === 'light' ? '☀️ Light Frost' : '🌙 Dark Frost');
+  showToast(next === 'light' ? 'Light Frost Mode' : 'Dark Frost Mode');
 });
 
 // --- Simple / Pro Mode Toggle ---
 const spBtn = $('simpleProToggle');
 function applyProMode(isPro) {
   document.body.classList.toggle('pro-mode', isPro);
-  spBtn.textContent = isPro ? 'Pro ✦' : 'Simple';
+  spBtn.innerHTML = isPro ? '<i data-lucide="sparkles" class="lc-ic sm"></i> Pro' : 'Simple';
+  refreshIcons(spBtn);
   localStorage.setItem('altumsign_pro_mode', isPro ? '1' : '0');
 }
 applyProMode(localStorage.getItem('altumsign_pro_mode') === '1');
@@ -64,6 +69,7 @@ spBtn.addEventListener('click', () => {
 });
 
 initLiquidSelects();
+refreshIcons();
 
 // --- App State ---
 let rawPhotoImg = null;
@@ -75,6 +81,8 @@ let activePresetLabel = 'UP Scholarship';
 let studentCounter = parseInt(localStorage.getItem('altumsign_counter') || '1', 10) || 1;
 let holdingOriginal = false;
 let lastExportUrl = '';
+let lastPreviewUrl = '';
+let lastEffectiveMime = 'image/jpeg';
 let lastExportKB = 0;
 let rafId = null;
 let compressTimer = null;
@@ -85,7 +93,7 @@ function updateAutoFileName() {
   const name = $('studentName').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
   const roll = $('studentRoll').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
   const num = String(studentCounter).padStart(2, '0');
-  let parts = [];
+  const parts = [];
   if (name) parts.push(name);
   if (roll) parts.push(roll);
   if (!name && !roll) parts.push('student');
@@ -95,10 +103,7 @@ function updateAutoFileName() {
 
 $('studentName').addEventListener('input', updateAutoFileName);
 $('studentRoll').addEventListener('input', updateAutoFileName);
-$('autoName').addEventListener('change', () => {
-  haptic(6);
-  updateAutoFileName();
-});
+$('autoName').addEventListener('change', () => { haptic(6); updateAutoFileName(); });
 updateAutoFileName();
 
 // --- Swipeable Liquid Glass Bottom Sheet ---
@@ -140,7 +145,6 @@ document.querySelectorAll('.dock-tool').forEach((btn) => {
 $('sheetClose').addEventListener('click', closeSheet);
 sheetBackdrop.addEventListener('click', closeSheet);
 
-// Swipe-down gesture on sheet grab handle
 let sheetDragY = 0;
 let sheetDragging = false;
 sheetGrab.addEventListener('pointerdown', (e) => {
@@ -159,18 +163,13 @@ function endSheetDrag(e) {
   if (!sheetDragging) return;
   sheetDragging = false;
   sheetDrawer.classList.remove('dragging');
-  const dy = e.clientY - sheetDragY;
-  if (dy > 85) {
-    haptic(6);
-    closeSheet();
-  } else {
-    sheetDrawer.style.transform = '';
-  }
+  if (e.clientY - sheetDragY > 85) { haptic(6); closeSheet(); }
+  else { sheetDrawer.style.transform = ''; }
 }
 sheetGrab.addEventListener('pointerup', endSheetDrag);
 sheetGrab.addEventListener('pointercancel', endSheetDrag);
 
-// --- Batch 8: Draggable Before / After Compression Wipe ---
+// --- Draggable Before / After Compression Wipe ---
 const wipeToggleBtn = $('wipeToggleBtn');
 const wipeLine = $('wipeLine');
 const wipeKnob = $('wipeKnob');
@@ -185,7 +184,7 @@ function applyWipeVisual() {
     wipeTagRight.classList.add('active');
     wipeLine.style.left = wipePct + '%';
     compressedImg.style.clipPath = `inset(0 0 0 ${wipePct}%)`;
-    compressedImg.classList.toggle('visible', !!lastExportUrl);
+    compressedImg.classList.toggle('visible', !!lastPreviewUrl);
     previewTag.textContent = 'ORIGINAL';
     previewTag.classList.add('orig');
   } else {
@@ -204,7 +203,7 @@ wipeToggleBtn.addEventListener('click', () => {
   haptic(8);
   wipeToggleBtn.classList.toggle('holding', wipeActive);
   applyWipeVisual();
-  showToast(wipeActive ? 'Drag ⇄ to compare quality' : 'Wipe Compare OFF');
+  showToast(wipeActive ? 'Drag divider to compare quality' : 'Wipe Compare OFF');
 });
 
 wipeKnob.addEventListener('pointerdown', (e) => {
@@ -213,7 +212,6 @@ wipeKnob.addEventListener('pointerdown', (e) => {
   wipeDragging = true;
   wipeKnob.setPointerCapture(e.pointerId);
 });
-
 wipeKnob.addEventListener('pointermove', (e) => {
   if (!wipeDragging) return;
   e.stopPropagation();
@@ -221,7 +219,6 @@ wipeKnob.addEventListener('pointermove', (e) => {
   wipePct = Math.max(4, Math.min(96, ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100));
   applyWipeVisual();
 });
-
 const endWipe = (e) => { if (wipeDragging) { e.stopPropagation(); wipeDragging = false; } };
 wipeKnob.addEventListener('pointerup', endWipe);
 wipeKnob.addEventListener('pointercancel', endWipe);
@@ -230,17 +227,17 @@ wipeKnob.addEventListener('pointercancel', endWipe);
 function setCompareState(isOriginal) {
   holdingOriginal = isOriginal;
   compareBtn.classList.toggle('holding', isOriginal);
-  compressedImg.classList.toggle('visible', !isOriginal && !!lastExportUrl);
+  compressedImg.classList.toggle('visible', !isOriginal && !!lastPreviewUrl);
   previewTag.textContent = isOriginal ? 'ORIGINAL' : 'COMPRESSED';
   previewTag.classList.toggle('orig', isOriginal);
 }
 compareBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); haptic(6); setCompareState(true); });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => compareBtn.addEventListener(ev, () => setCompareState(false)));
 
-// --- Region Geometry Helper (Used by Canvas Render, Cropper & Direct Touch) ---
+// --- Region Geometry Helper ---
 function getLayoutRegions() {
   const { W, H } = getPixelDimensions();
-  const split = parseInt($('splitRatio').value) / 100;
+  const split = parseInt($('splitRatio').value, 10) / 100;
   const showLabel = $('showLabel').checked;
 
   if (mergeMode === 'vertical') {
@@ -288,7 +285,7 @@ const photoEditor = createPhotoEditor((editedImg) => {
   photoImg = editedImg;
   $('pZoom').value = 1; $('pX').value = 0; $('pY').value = 0; $('pRot').value = 0; $('pBright').value = 100;
   scheduleRender(true);
-  showToast('Photo applied ✓');
+  showToast('Photo applied');
 }, showToast);
 
 const photoHead = document.querySelector('#tab-photo .panel-head');
@@ -297,7 +294,7 @@ const photoBtnGroup = document.createElement('div');
 photoBtnGroup.className = 'head-btn-group';
 const editPhotoBtn = document.createElement('button');
 editPhotoBtn.className = 'mini-btn';
-editPhotoBtn.textContent = '✂️ Crop & Edit';
+editPhotoBtn.innerHTML = '<i data-lucide="crop" class="lc-ic sm"></i> Crop & Edit';
 editPhotoBtn.addEventListener('click', () => {
   if (!rawPhotoImg) { showToast('Pick a photo first'); return; }
   closeSheet();
@@ -306,13 +303,14 @@ editPhotoBtn.addEventListener('click', () => {
 photoBtnGroup.appendChild(editPhotoBtn);
 photoBtnGroup.appendChild(resetPhotoBtn);
 photoHead.appendChild(photoBtnGroup);
+refreshIcons(photoBtnGroup);
 
 const signEditor = createSignEditor((editedSign) => {
   signImg = editedSign;
   $('sClean').checked = false;
   $('sZoom').value = 1; $('sX').value = 0; $('sY').value = 0; $('sRot').value = 0;
   scheduleRender(true);
-  showToast('Signature applied ✓');
+  showToast('Signature applied');
 }, showToast);
 
 const signHead = document.querySelector('#tab-sign .panel-head');
@@ -321,11 +319,11 @@ const signBtnGroup = document.createElement('div');
 signBtnGroup.className = 'head-btn-group';
 const drawSignBtn = document.createElement('button');
 drawSignBtn.className = 'mini-btn';
-drawSignBtn.textContent = '✍️ Draw';
+drawSignBtn.innerHTML = '<i data-lucide="pencil" class="lc-ic sm"></i> Draw';
 drawSignBtn.addEventListener('click', () => { closeSheet(); signEditor.openDraw(); });
 const editSignBtn = document.createElement('button');
 editSignBtn.className = 'mini-btn';
-editSignBtn.textContent = '✂️ Studio';
+editSignBtn.innerHTML = '<i data-lucide="sliders" class="lc-ic sm"></i> Studio';
 editSignBtn.addEventListener('click', () => {
   closeSheet();
   if (!rawSignImg) { signEditor.openDraw(); return; }
@@ -335,10 +333,11 @@ signBtnGroup.appendChild(drawSignBtn);
 signBtnGroup.appendChild(editSignBtn);
 signBtnGroup.appendChild(resetSignBtn);
 signHead.appendChild(signBtnGroup);
+refreshIcons(signBtnGroup);
 
 // ================= DIRECT TOUCH & PINCH ON HERO PREVIEW =================
 const heroPtrs = new Map();
-let heroTarget = null; // 'photo' | 'sign'
+let heroTarget = null;
 let heroStartPt = { x: 0, y: 0 };
 let heroStartVals = { x: 0, y: 0, zoom: 1 };
 let heroPinchDist = 0;
@@ -366,9 +365,9 @@ previewStage.addEventListener('pointerdown', (e) => {
     heroMoved = false;
     heroStartPt = { x: e.clientX, y: e.clientY };
     if (heroTarget === 'photo') {
-      heroStartVals = { x: parseInt($('pX').value), y: parseInt($('pY').value), zoom: parseFloat($('pZoom').value) };
+      heroStartVals = { x: parseInt($('pX').value, 10), y: parseInt($('pY').value, 10), zoom: parseFloat($('pZoom').value) };
     } else if (heroTarget === 'sign') {
-      heroStartVals = { x: parseInt($('sX').value), y: parseInt($('sY').value), zoom: parseFloat($('sZoom').value) };
+      heroStartVals = { x: parseInt($('sX').value, 10), y: parseInt($('sY').value, 10), zoom: parseFloat($('sZoom').value) };
     }
     if ((heroTarget === 'photo' && photoImg) || (heroTarget === 'sign' && signImg)) {
       previewStage.classList.add('touching');
@@ -422,13 +421,10 @@ function endHeroPointer(e) {
   if (heroPtrs.size === 0) {
     previewStage.classList.remove('touching');
     if (!heroMoved && heroTarget) {
-      // Tap empty slot -> open picker; Double-tap populated slot -> open studio!
       if (heroTarget === 'photo' && !photoImg) {
-        haptic(8);
-        $('photoInput').click();
+        haptic(8); $('photoInput').click();
       } else if (heroTarget === 'sign' && !signImg) {
-        haptic(8);
-        $('signInput').click();
+        haptic(8); $('signInput').click();
       } else {
         const now = Date.now();
         if (heroLastTap.target === heroTarget && now - heroLastTap.time < 300) {
@@ -500,55 +496,126 @@ $('nextStudentBtn').addEventListener('click', () => {
   localStorage.setItem('altumsign_counter', String(studentCounter));
   updateAutoFileName();
   scheduleRender(true);
-  showToast(`Ready for Student #${studentCounter} ⚡`);
+  showToast(`Ready for Student #${studentCounter}`);
 });
 
-function loadImage(file, cb) {
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => cb(img);
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+// ================= HEIC-AWARE SAFE CAMERA LOADER =================
+async function isHeicFile(file) {
+  const name = (file.name || '').toLowerCase();
+  const type = (file.type || '').toLowerCase();
+  if (type.includes('heic') || type.includes('heif') || /\.(heic|heif)$/i.test(name)) return true;
+  try {
+    const buf = await file.slice(0, 16).arrayBuffer();
+    const str = String.fromCharCode(...new Uint8Array(buf));
+    return str.includes('ftypheic') || str.includes('ftypheix') || str.includes('ftypmif1') || str.includes('ftypmsf1') || str.includes('ftyphevc');
+  } catch {
+    return false;
+  }
 }
 
-$('photoInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  loadImage(file, (img) => {
-    rawPhotoImg = img;
-    photoEditor.open(img, false, getSlotAspect('photo'));
-  });
-});
+async function decodeBlobToImage(blob, cb) {
+  const MAX_DIM = 1800;
 
-$('signInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  loadImage(file, (img) => {
-    rawSignImg = img;
-    signEditor.openImage(img, false, getSlotAspect('sign'));
-  });
-});
+  function finishWithCanvas(source, w, h) {
+    const scale = Math.min(1, MAX_DIM / Math.max(w, h));
+    const tw = Math.max(1, Math.round(w * scale));
+    const th = Math.max(1, Math.round(h * scale));
+    const off = document.createElement('canvas');
+    off.width = tw; off.height = th;
+    const octx = off.getContext('2d');
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(0, 0, tw, th);
+    octx.drawImage(source, 0, 0, tw, th);
+    const img = new Image();
+    img.onload = () => cb(img);
+    img.onerror = () => showToast('Could not render photo');
+    img.src = off.toDataURL('image/jpeg', 0.94);
+  }
 
-$('photoCamInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  loadImage(file, (img) => {
-    rawPhotoImg = img;
-    photoEditor.open(img, false, getSlotAspect('photo'));
-  });
-});
+  if (window.createImageBitmap) {
+    try {
+      const bmp = await createImageBitmap(blob);
+      finishWithCanvas(bmp, bmp.width, bmp.height);
+      bmp.close();
+      return true;
+    } catch {
+      // Fallback below
+    }
+  }
 
-$('signCamInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  loadImage(file, (img) => {
-    rawSignImg = img;
-    signEditor.openImage(img, false, getSlotAspect('sign'));
+  return new Promise((resolve) => {
+    const objUrl = URL.createObjectURL(blob);
+    const raw = new Image();
+    raw.onload = () => {
+      finishWithCanvas(raw, raw.naturalWidth || raw.width, raw.naturalHeight || raw.height);
+      URL.revokeObjectURL(objUrl);
+      resolve(true);
+    };
+    raw.onerror = () => { URL.revokeObjectURL(objUrl); resolve(false); };
+    raw.src = objUrl;
   });
-});
+}
+
+async function loadImage(file, cb) {
+  if (!file) return;
+  let workingBlob = file;
+  let triedHeic = false;
+
+  if (await isHeicFile(file)) {
+    triedHeic = true;
+    showToast('Converting HEIC camera photo...');
+    try {
+      const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+      workingBlob = Array.isArray(converted) ? converted[0] : converted;
+    } catch (err) {
+      showToast(`HEIC convert failed: ${err?.message || 'unknown error'}`);
+      return;
+    }
+  }
+
+  if (await decodeBlobToImage(workingBlob, cb)) return;
+
+  if (!triedHeic) {
+    showToast('Decoding camera photo...');
+    try {
+      const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+      const jpegBlob = Array.isArray(converted) ? converted[0] : converted;
+      if (await decodeBlobToImage(jpegBlob, cb)) return;
+    } catch {
+      // Fall through
+    }
+  }
+
+  const ext = (file.name || 'unknown').split('.').pop();
+  showToast(`Failed to open .${ext} (${file.type || 'no mime'})`);
+}
+
+function bindPhotoFile(inputEl) {
+  inputEl.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    loadImage(file, (img) => {
+      rawPhotoImg = img;
+      photoEditor.open(img, false, getSlotAspect('photo'));
+    });
+  });
+}
+
+function bindSignFile(inputEl) {
+  inputEl.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    loadImage(file, (img) => {
+      rawSignImg = img;
+      signEditor.openImage(img, false, getSlotAspect('sign'));
+    });
+  });
+}
+
+bindPhotoFile($('photoInput'));
+bindPhotoFile($('photoCamInput'));
+bindSignFile($('signInput'));
+bindSignFile($('signCamInput'));
 
 $('resetPhoto').addEventListener('click', () => {
   haptic(8);
@@ -592,7 +659,7 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
 
 $('targetKB').addEventListener('input', () => { $('targetKBNum').value = $('targetKB').value; activePresetLabel = 'Custom'; scheduleRender(); });
 $('targetKBNum').addEventListener('input', () => {
-  $('targetKB').value = Math.min(200, Math.max(8, parseInt($('targetKBNum').value) || 20));
+  $('targetKB').value = Math.min(200, Math.max(8, parseInt($('targetKBNum').value, 10) || 20));
   activePresetLabel = 'Custom';
   scheduleRender();
 });
@@ -606,7 +673,7 @@ $('autoKB').addEventListener('change', () => { updateExportModeUI(); scheduleRen
 
 function getPixelDimensions() {
   const unit = $('sizeUnit').value;
-  const dpi = Math.max(72, parseInt($('outDPI').value) || 200);
+  const dpi = Math.max(72, parseInt($('outDPI').value, 10) || 200);
   let w = parseFloat($('outW').value) || 300;
   let h = parseFloat($('outH').value) || 390;
   if (unit === 'cm') { w = (w / 2.54) * dpi; h = (h / 2.54) * dpi; }
@@ -660,24 +727,24 @@ function drawInBox(img, x, y, w, h, zoom, offX, offY, rotDeg, mode = 'cover', br
 
 function drawPhotoRegion(r) {
   if (photoImg) {
-    drawInBox(photoImg, r.x, r.y, r.w, r.h, parseFloat($('pZoom').value), parseInt($('pX').value), parseInt($('pY').value), parseInt($('pRot').value), 'cover', parseInt($('pBright').value));
+    drawInBox(photoImg, r.x, r.y, r.w, r.h, parseFloat($('pZoom').value), parseInt($('pX').value, 10), parseInt($('pY').value, 10), parseInt($('pRot').value, 10), 'cover', parseInt($('pBright').value, 10));
   } else {
     ctx.fillStyle = '#e2e8f0'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = '#475569'; ctx.font = `700 ${Math.max(11, Math.round(Math.min(r.w, r.h) * 0.075))}px sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('📷 TAP TO ADD PHOTO', r.x + r.w / 2, r.y + r.h / 2 + 4);
+    ctx.fillText('TAP TO ADD PHOTO', r.x + r.w / 2, r.y + r.h / 2 + 4);
   }
 }
 
 function drawSignRegion(r) {
   if (signImg) {
-    const src = $('sClean').checked ? getCleanedSignature(signImg, parseInt($('sThresh').value), $('sInk').value) : signImg;
-    drawInBox(src, r.x + 4, r.y + 4, Math.max(10, r.w - 8), Math.max(10, r.h - 8), parseFloat($('sZoom').value), parseInt($('sX').value), parseInt($('sY').value), parseInt($('sRot').value), 'contain', 100);
+    const src = $('sClean').checked ? getCleanedSignature(signImg, parseInt($('sThresh').value, 10), $('sInk').value) : signImg;
+    drawInBox(src, r.x + 4, r.y + 4, Math.max(10, r.w - 8), Math.max(10, r.h - 8), parseFloat($('sZoom').value), parseInt($('sX').value, 10), parseInt($('sY').value, 10), parseInt($('sRot').value, 10), 'contain', 100);
   } else {
     ctx.fillStyle = '#f8fafc'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = '#64748b'; ctx.font = `700 ${Math.max(10, Math.round(Math.min(r.w, r.h) * 0.15))}px sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('✍️ TAP TO ADD SIGNATURE', r.x + r.w / 2, r.y + r.h / 2 + 5);
+    ctx.fillText('TAP TO ADD SIGNATURE', r.x + r.w / 2, r.y + r.h / 2 + 5);
   }
 }
 
@@ -697,61 +764,22 @@ function drawLabelStrip(r) {
   }
 }
 
-function dataUrlBytes(url) {
-  const b64 = url.split(',')[1] || '';
-  return Math.round((b64.length * 3) / 4);
-}
-
 function buildExportData() {
-  const mime = $('outFormat').value;
-  const auto = $('autoKB').checked;
-  const targetKB = Math.max(5, parseInt($('targetKBNum').value) || 20);
-  const targetBytes = targetKB * 1024;
-  const manualQ = parseInt($('manualQual').value) / 100;
-
-  if (!auto) {
-    const url = mime === 'image/png' ? canvas.toDataURL(mime) : canvas.toDataURL(mime, manualQ);
-    return { url, kb: dataUrlBytes(url) / 1024, quality: mime === 'image/png' ? 'Lossless' : Math.round(manualQ * 100) + '%' };
-  }
-
-  let workCanvas = canvas;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    if (mime === 'image/png') {
-      const url = workCanvas.toDataURL('image/png');
-      const bytes = dataUrlBytes(url);
-      if (bytes <= targetBytes || attempt === 5) {
-        return { url, kb: bytes / 1024, quality: attempt === 0 ? 'Lossless' : `Scaled ${workCanvas.width}×${workCanvas.height}` };
-      }
-    } else {
-      let min = 0.08, max = 0.96, bestUrl = null, bestQ = 0.08;
-      const lowestUrl = workCanvas.toDataURL(mime, min);
-      if (dataUrlBytes(lowestUrl) <= targetBytes) {
-        bestUrl = lowestUrl;
-        for (let i = 0; i < 8; i++) {
-          const mid = (min + max) / 2;
-          const url = workCanvas.toDataURL(mime, mid);
-          if (dataUrlBytes(url) <= targetBytes) { bestUrl = url; bestQ = mid; min = mid; }
-          else { max = mid; }
-        }
-        return { url: bestUrl, kb: dataUrlBytes(bestUrl) / 1024, quality: Math.round(bestQ * 100) + '%' };
-      }
-    }
-    const next = document.createElement('canvas');
-    next.width = Math.max(60, Math.round(workCanvas.width * 0.82));
-    next.height = Math.max(60, Math.round(workCanvas.height * 0.82));
-    next.getContext('2d').drawImage(workCanvas, 0, 0, next.width, next.height);
-    workCanvas = next;
-  }
-  const fallback = workCanvas.toDataURL(mime, 0.08);
-  return { url: fallback, kb: dataUrlBytes(fallback) / 1024, quality: '8%' };
+  return exportCanvasWithTarget(canvas, {
+    mime: $('outFormat').value,
+    autoKB: $('autoKB').checked,
+    targetKB: parseInt($('targetKBNum').value, 10) || 20,
+    manualQ: parseInt($('manualQual').value, 10) / 100,
+    dpi: parseInt($('outDPI').value, 10) || 200
+  });
 }
 
 function drawCanvasOnly() {
   const r = getLayoutRegions();
-  const borderW = parseInt($('borderW').value);
-  const divW = parseInt($('divW').value);
+  const borderW = parseInt($('borderW').value, 10);
+  const divW = parseInt($('divW').value, 10);
   const showWatermark = $('showWatermark').checked;
-  const targetKB = parseInt($('targetKBNum').value) || 20;
+  const targetKB = parseInt($('targetKBNum').value, 10) || 20;
 
   $('pZoomVal').textContent = parseFloat($('pZoom').value).toFixed(2) + 'x';
   $('pXVal').textContent = $('pX').value;
@@ -806,7 +834,7 @@ function drawCanvasOnly() {
   }
 
   $('dimInfo').textContent = `${r.W} × ${r.H} px`;
-  $('fmtInfo').textContent = $('outFormat').value.split('/')[1].toUpperCase().replace('JPEG', 'JPG');
+  $('fmtInfo').textContent = ($('outFormat').value.split('/')[1] || 'JPG').toUpperCase().replace('JPEG', 'JPG');
 }
 
 function updateHumanStatus(kb, targetKB, auto) {
@@ -833,8 +861,12 @@ function updateHumanStatus(kb, targetKB, auto) {
 
 function updateCompression() {
   const res = buildExportData();
-  lastExportUrl = res.url; lastExportKB = res.kb;
-  compressedImg.src = res.url;
+  lastExportUrl = res.url;
+  lastPreviewUrl = res.previewUrl || res.url;
+  lastEffectiveMime = res.effectiveMime || $('outFormat').value;
+  lastExportKB = res.kb;
+  compressedImg.src = lastPreviewUrl;
+
   if (wipeActive) {
     applyWipeVisual();
   } else if (!holdingOriginal) {
@@ -843,7 +875,7 @@ function updateCompression() {
     previewTag.classList.remove('orig');
   }
 
-  const targetKB = parseInt($('targetKBNum').value) || 20;
+  const targetKB = parseInt($('targetKBNum').value, 10) || 20;
   const auto = $('autoKB').checked;
   const badge = $('sizeBadge');
   badge.textContent = auto ? `${res.kb.toFixed(1)} / ${targetKB} KB` : `${res.kb.toFixed(1)} KB`;
@@ -880,8 +912,23 @@ function showToast(msg) {
 }
 
 function getFileExt() {
-  const fmt = $('outFormat').value;
-  return fmt === 'image/png' ? 'png' : fmt === 'image/webp' ? 'webp' : 'jpg';
+  const fmt = lastEffectiveMime || $('outFormat').value;
+  if (fmt === 'application/pdf') return 'pdf';
+  if (fmt === 'image/bmp') return 'bmp';
+  if (fmt === 'image/avif') return 'avif';
+  if (fmt === 'image/png') return 'png';
+  if (fmt === 'image/webp') return 'webp';
+  return 'jpg';
+}
+
+// Convert DataURL to raw binary Blob (octet-stream stops Android Chrome renaming .jpg -> .jpeg)
+function dataUrlToBlob(dataUrl, forceMime) {
+  const parts = dataUrl.split(',');
+  const mime = forceMime || (parts[0].match(/:(.*?);/) || [])[1] || 'application/octet-stream';
+  const bin = atob(parts[1] || '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
 }
 
 // ================= REUSABLE SAVE / SHARE WITH HISTORY =================
@@ -893,18 +940,27 @@ async function saveDataUrl(dataUrl, fullName, kb, logHistory = true) {
       showToast(`Saved: Documents/${fullName} (${kb.toFixed(1)} KB)`);
     } catch (err) { showToast('Save failed: ' + err.message); return; }
   } else {
+    // Force octet-stream so Chrome preserves exact .jpg extension instead of renaming to .jpeg
+    const blob = dataUrlToBlob(dataUrl, 'application/octet-stream');
+    const objUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = dataUrl; a.download = fullName; a.click();
-    showToast(`Downloaded ${fullName} (${kb.toFixed(1)} KB)`);
+    a.href = objUrl;
+    a.download = fullName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+    showToast(`Saved ${fullName} (${kb.toFixed(1)} KB)`);
   }
   if (logHistory) {
     await addExportHistory({
       id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       name: fullName,
       kb,
-      mime: $('outFormat').value,
+      mime: lastEffectiveMime,
       dims: $('dimInfo').textContent,
       dataUrl,
+      thumbUrl: lastPreviewUrl || dataUrl,
       createdAt: Date.now()
     });
     historyModal.refreshCount();
@@ -920,8 +976,7 @@ async function shareDataUrl(dataUrl, fullName, mime, logHistory = true) {
     } catch (err) { showToast('Share failed: ' + err.message); return; }
   } else if (navigator.share) {
     try {
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
+      const blob = dataUrlToBlob(dataUrl, mime);
       const file = new File([blob], fullName, { type: mime });
       await navigator.share({ files: [file], title: 'AltumSign Export' });
     } catch { showToast('Share cancelled'); return; }
@@ -938,6 +993,7 @@ async function shareDataUrl(dataUrl, fullName, mime, logHistory = true) {
       mime,
       dims: $('dimInfo').textContent,
       dataUrl,
+      thumbUrl: lastPreviewUrl || dataUrl,
       createdAt: Date.now()
     });
     historyModal.refreshCount();
@@ -957,7 +1013,7 @@ $('shareBtn').addEventListener('click', async () => {
   updateCompression();
   const baseName = ($('fileName').value.trim() || 'student_01').replace(/[^a-zA-Z0-9_-]/g, '_');
   const fullName = `${baseName}.${getFileExt()}`;
-  await shareDataUrl(lastExportUrl, fullName, $('outFormat').value, true);
+  await shareDataUrl(lastExportUrl, fullName, lastEffectiveMime, true);
 });
 
 // ================= HISTORY & PRINT SHEET MODALS =================
@@ -976,13 +1032,8 @@ $('historyBtn').addEventListener('click', () => historyModal.open());
 historyModal.refreshCount();
 
 const printModal = createPrintModal({
-  getSourceCanvas() {
-    drawCanvasOnly();
-    return canvas;
-  },
-  getBaseName() {
-    return ($('fileName').value.trim() || 'student_01').replace(/[^a-zA-Z0-9_-]/g, '_');
-  },
+  getSourceCanvas() { drawCanvasOnly(); return canvas; },
+  getBaseName() { return ($('fileName').value.trim() || 'student_01').replace(/[^a-zA-Z0-9_-]/g, '_'); },
   saveDataUrl,
   shareDataUrl,
   showToast,
@@ -998,7 +1049,6 @@ function loadCustomPresets() {
   try { return JSON.parse(localStorage.getItem(CUSTOM_PRESETS_KEY) || '[]'); }
   catch { return []; }
 }
-
 function saveCustomPresets(list) {
   localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(list));
 }
@@ -1009,7 +1059,7 @@ function renderCustomPresets() {
   list.forEach((p, idx) => {
     const chip = document.createElement('div');
     chip.className = 'cp-chip';
-    chip.innerHTML = `<span>★ ${p.name} (≤${p.kb}KB)</span><button type="button" class="cp-del" title="Delete">✕</button>`;
+    chip.innerHTML = `<span><i data-lucide="star" class="lc-ic sm"></i> ${p.name} (≤${p.kb}KB)</span><button type="button" class="cp-del" title="Delete"><i data-lucide="x" class="lc-ic sm"></i></button>`;
     chip.addEventListener('click', (e) => {
       if (e.target.closest('.cp-del')) return;
       haptic(10);
@@ -1030,7 +1080,7 @@ function renderCustomPresets() {
       updateExportModeUI();
       scheduleRender(true);
       pushUndoSnapshot();
-      showToast(`Preset "${p.name}" loaded ★`);
+      showToast(`Preset "${p.name}" loaded`);
     });
     chip.querySelector('.cp-del').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1043,6 +1093,7 @@ function renderCustomPresets() {
     });
     customPresetList.appendChild(chip);
   });
+  refreshIcons(customPresetList);
 }
 
 $('saveCustomPresetBtn').addEventListener('click', () => {
@@ -1067,7 +1118,7 @@ $('saveCustomPresetBtn').addEventListener('click', () => {
   $('customPresetName').value = '';
   haptic(12);
   renderCustomPresets();
-  showToast(`Saved preset "${name}" ★`);
+  showToast(`Saved preset "${name}"`);
 });
 renderCustomPresets();
 
@@ -1109,9 +1160,7 @@ function updateUndoUI() {
 
 function scheduleDraftSave() {
   clearTimeout(draftTimer);
-  draftTimer = setTimeout(() => {
-    saveDraft(captureSnapshot());
-  }, 450);
+  draftTimer = setTimeout(() => saveDraft(captureSnapshot()), 450);
 }
 
 function pushUndoSnapshot() {
@@ -1172,11 +1221,10 @@ async function applySnapshot(snap) {
 undoBtn.addEventListener('click', async () => {
   if (undoStack.length <= 1) return;
   haptic(8);
-  const current = undoStack.pop();
-  redoStack.push(current);
+  redoStack.push(undoStack.pop());
   await applySnapshot(undoStack[undoStack.length - 1]);
   updateUndoUI();
-  showToast('Undone ↩');
+  showToast('Undone');
 });
 
 redoBtn.addEventListener('click', async () => {
@@ -1186,10 +1234,9 @@ redoBtn.addEventListener('click', async () => {
   undoStack.push(next);
   await applySnapshot(next);
   updateUndoUI();
-  showToast('Redone ↪');
+  showToast('Redone');
 });
 
-// Capture snapshots automatically on discrete changes
 document.querySelectorAll('#tab-photo input, #tab-sign input, #tab-sign select, #tab-layout input, #tab-export input, #tab-export select').forEach((el) => {
   el.addEventListener('change', () => pushUndoSnapshot());
 });
@@ -1199,10 +1246,7 @@ document.querySelectorAll('#mergeModeRow .mode-chip, .preset-btn').forEach((b) =
 });
 previewStage.addEventListener('pointerup', () => setTimeout(pushUndoSnapshot, 40));
 
-// Also push snapshot right after Photo/Sign Studio applies
-const origScheduleRender = scheduleRender;
-const observerHook = setInterval(() => {
-  // lightweight check only when photoImg/signImg changes from studios
+setInterval(() => {
   if (!restoringState) {
     const last = undoStack[undoStack.length - 1];
     const pSrc = photoImg ? photoImg.src : null;
@@ -1213,17 +1257,27 @@ const observerHook = setInterval(() => {
   }
 }, 500);
 
-// Auto-Draft Recovery on Startup
 (async () => {
   const draft = await loadDraft();
   if (draft && (draft.photoSrc || draft.signSrc || (draft.fields && draft.fields.studentName))) {
     await applySnapshot(draft);
     undoStack = [captureSnapshot()];
     updateUndoUI();
-    showToast('Previous draft restored ✓');
+    showToast('Previous draft restored');
   } else {
     scheduleRender(true);
     undoStack = [captureSnapshot()];
     updateUndoUI();
   }
 })();
+
+// ================= IN-APP UPDATER & VERSION BADGE =================
+const updater = createUpdater({ showToast, haptic });
+const verBadge = $('versionBadge');
+if (verBadge) {
+  verBadge.textContent = APP_BUILD ? `v${APP_VERSION} • b${APP_BUILD}` : `v${APP_VERSION}`;
+  verBadge.addEventListener('click', () => { haptic(8); updater.checkForUpdates(true); });
+}
+if (APP_BUILD > 0) {
+  setTimeout(() => updater.checkForUpdates(false), 3200);
+}

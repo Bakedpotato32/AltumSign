@@ -1,3 +1,4 @@
+import { refreshIcons } from './icons.js';
 export function createPhotoEditor(onApply, showToast) {
   const modal = document.createElement('div');
   modal.id = 'photoEditorModal';
@@ -6,7 +7,7 @@ export function createPhotoEditor(onApply, showToast) {
     <div class="modal-header glass">
       <button class="modal-btn cancel" id="peCancel">Cancel</button>
       <h2>Photo Studio</h2>
-      <button class="modal-btn apply" id="peApply">✓ Apply</button>
+      <button class="modal-btn apply" id="peApply"><i data-lucide="check"></i> Apply</button>
     </div>
 
     <div class="crop-stage-wrap glass" id="peStageWrap" style="padding:8px;">
@@ -38,7 +39,7 @@ export function createPhotoEditor(onApply, showToast) {
 
     <div class="editor-controls glass">
       <div class="chip-row" id="peRatioRow">
-        <button class="chip active" data-ratio="layout">🎯 Match Layout</button>
+        <button class="chip active" data-ratio="layout"><i data-lucide="target"></i> Match Layout</button>
         <button class="chip" data-ratio="free">Free</button>
         <button class="chip" data-ratio="passport">Passport (3.5:4.5)</button>
         <button class="chip" data-ratio="3:4">3:4</button>
@@ -46,11 +47,11 @@ export function createPhotoEditor(onApply, showToast) {
       </div>
 
       <div class="chip-row">
-        <button class="chip active" id="peGuideToggle">👤 Face Guide</button>
-        <button class="chip" id="peStudioLight">💡 Studio Light</button>
-        <button class="chip" id="peRotL">↺ -90°</button>
-        <button class="chip" id="peRotR">↻ +90°</button>
-        <button class="chip" id="peFlipH">⇄ Flip</button>
+        <button class="chip active" id="peGuideToggle"><i data-lucide="user"></i> Face Guide</button>
+        <button class="chip" id="peStudioLight"><i data-lucide="sparkles"></i> Studio Light</button>
+        <button class="chip" id="peRotL"><i data-lucide="rotate-ccw"></i> -90°</button>
+        <button class="chip" id="peRotR"><i data-lucide="rotate-cw"></i> +90°</button>
+        <button class="chip" id="peFlipH"><i data-lucide="flip-horizontal"></i> Flip</button>
         <button class="chip" id="peReset">Reset</button>
       </div>
 
@@ -94,6 +95,7 @@ export function createPhotoEditor(onApply, showToast) {
     </div>
   `;
   document.body.appendChild(modal);
+  refreshIcons(modal);
 
   const $m = (id) => modal.querySelector('#' + id);
   const viewport = $m('peViewport');
@@ -329,9 +331,8 @@ export function createPhotoEditor(onApply, showToast) {
     $m('peSatVal').textContent = state.sat + '%';
     $m('peBgTolVal').textContent = state.bgTol;
 
-    const rect = viewport.getBoundingClientRect();
-    vpW = Math.max(200, rect.width);
-    vpH = Math.max(200, rect.height);
+    vpW = Math.max(220, viewport.clientWidth);
+    vpH = Math.max(220, viewport.clientHeight);
 
     transformedCanvas = buildTransformedCanvas(state.bgMode === 'none' ? 1200 : 750);
     if (resetCrop) { fitCropBoxToViewport(); ensureImageCoversCrop(true); }
@@ -377,7 +378,7 @@ export function createPhotoEditor(onApply, showToast) {
     $m('peStudioLight').classList.toggle('active', state.studioLight);
     haptic(10);
     rebuildAndRender(false);
-    showToast(state.studioLight ? 'Studio Lighting ON 💡' : 'Studio Lighting OFF');
+    showToast(state.studioLight ? 'Studio Lighting ON' : 'Studio Lighting OFF');
   });
 
   $m('peRotL').addEventListener('click', () => { state.rot90 = (state.rot90 - 90) % 360; haptic(8); rebuildAndRender(true); });
@@ -544,7 +545,7 @@ export function createPhotoEditor(onApply, showToast) {
 
     const edited = new Image();
     edited.onload = () => { haptic(12); onApply(edited); close(); };
-    edited.src = out.toDataURL('image/png');
+    edited.src = out.toDataURL('image/jpeg', 0.95);
   });
 
   return {
@@ -555,7 +556,10 @@ export function createPhotoEditor(onApply, showToast) {
       else aspect = getActiveAspect();
       hintPill.style.opacity = '1';
       modal.classList.add('open');
-      requestAnimationFrame(() => rebuildAndRender(!keepPreviousEdits));
+      requestAnimationFrame(() => {
+        rebuildAndRender(!keepPreviousEdits);
+        setTimeout(() => rebuildAndRender(!keepPreviousEdits), 120);
+      });
     }
   };
 }

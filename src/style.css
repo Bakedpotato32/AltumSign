@@ -1902,3 +1902,141 @@ body:not(.pro-mode) .pro-only {
   border-radius: 6px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
+
+/* ================= BATCH 10: CROPPER UN-SQUISH & POLISH ================= */
+.crop-stage-wrap {
+  flex: 1 1 auto;
+  min-height: 280px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+.crop-viewport {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 270px;
+  background: #0b1120;
+}
+.crop-viewport canvas,
+.crop-canvas-shell canvas,
+.draw-pad-shell canvas,
+.print-stage canvas {
+  max-height: none !important;
+  max-width: none !important;
+}
+.crop-viewport canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.crop-box-v3 {
+  border-radius: 4px;
+  box-shadow: 0 0 0 9999px rgba(5, 10, 24, 0.68);
+}
+.editor-controls {
+  flex-shrink: 0;
+  max-height: 40dvh;
+}
+
+/* ================= BATCH 11: LUCIDE ICON POLISH ================= */
+.lc-ic {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  vertical-align: -2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lc-ic.sm { width: 12px; height: 12px; }
+.lc-ic.md { width: 16px; height: 16px; }
+.lc-ic.lg { width: 28px; height: 28px; opacity: 0.7; }
+.lc-ic.heart-fill {
+  fill: #f43f5e;
+  color: #f43f5e;
+}
+.lc-ic.dot-black { fill: #0f172a; color: #0f172a; }
+.lc-ic.dot-blue { fill: #1d4ed8; color: #1d4ed8; }
+
+.btn, .modal-btn, .chip, .mode-chip, .mini-btn, .util-pill, .compare-btn, .next-btn, .icon-pill, .dock-tool, .mode-btn, .upload-main, .upload-cam {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.dock-actions .btn, .editor-controls .btn {
+  width: 100%;
+}
+.dev-footer span, .dev-footer a, .splash-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ts-decor .lc-ic {
+  width: 10px;
+  height: 10px;
+}
+
+/* ================= BATCH 13: VERSION BADGE & LIQUID UPDATE MODAL ================= */
+.ver-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  color: var(--accent);
+  font-size: 0.64rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.2s var(--bounce);
+}
+.ver-pill:active { transform: scale(0.92); }
+
+.update-card {
+  width: min(92vw, 340px);
+  border-radius: 24px;
+  padding: 20px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.update-icon-wrap {
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.38);
+}
+.update-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.update-ver-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.update-notes {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.update-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 8px;
+  margin-top: 4px;
+}
