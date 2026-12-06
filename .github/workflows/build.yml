@@ -1,0 +1,58 @@
+name: Build AltumSign APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Render Icon & Splash PNGs from SVG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 1024 -h 1024 assets/icon.svg -o assets/icon-only.png
+          rsvg-convert -w 1024 -h 1024 assets/icon.svg -o assets/icon-foreground.png
+          rsvg-convert -w 1024 -h 1024 assets/icon-bg.svg -o assets/icon-background.png
+          rsvg-convert -w 2732 -h 2732 assets/splash-light.svg -o assets/splash.png
+          rsvg-convert -w 2732 -h 2732 assets/splash-dark.svg -o assets/splash-dark.png
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Vite web app
+        run: npm run build
+
+      - name: Add & Sync Android platform
+        run: |
+          npx cap add android
+          npx @capacitor/assets generate --android
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AltumSign-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

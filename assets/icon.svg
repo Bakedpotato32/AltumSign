@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="50%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <circle cx="240" cy="220" r="220" fill="#38bdf8" opacity="0.35"/>
+  <circle cx="800" cy="820" r="240" fill="#34d399" opacity="0.28"/>
+  <!-- Frosted Card -->
+  <rect x="200" y="165" width="624" height="694" rx="76" fill="url(#glass)" stroke="#ffffff" stroke-opacity="0.45" stroke-width="14"/>
+  <!-- Portrait Silhouette -->
+  <circle cx="512" cy="365" r="88" fill="#ffffff"/>
+  <path d="M352 580 C352 490 672 490 672 580 Z" fill="#ffffff" opacity="0.95"/>
+  <!-- Divider -->
+  <line x1="255" y1="640" x2="769" y2="640" stroke="#ffffff" stroke-opacity="0.55" stroke-width="12" stroke-linecap="round"/>
+  <!-- Signature Wave -->
+  <path d="M310 745 Q375 680 430 740 T565 730 T710 742" fill="none" stroke="#34d399" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
