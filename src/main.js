@@ -624,7 +624,7 @@ async function pickNativeImage(source, cb) {
   } catch (err) {
     setLoading(false);
     if (err && !String(err.message || err).toLowerCase().includes('cancel')) {
-      showToast('Camera error: ${err.message || err}`);
+      showToast('Camera error: ' + (err.message || err));
     }
   }
 }
