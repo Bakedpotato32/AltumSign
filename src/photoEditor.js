@@ -556,6 +556,7 @@ export function createPhotoEditor(onApply, showToast) {
       else aspect = getActiveAspect();
       hintPill.style.opacity = '1';
       modal.classList.add('open');
+      void modal.offsetHeight;
       requestAnimationFrame(() => {
         rebuildAndRender(!keepPreviousEdits);
         setTimeout(() => rebuildAndRender(!keepPreviousEdits), 120);
